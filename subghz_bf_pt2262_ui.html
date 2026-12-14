@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SubGHz BF PT2262 · 界面原型（128×64 单色屏）</title>
+<style>
+  :root{
+    --bg:#0d1117;
+    --panel:#151b23;
+    --panel2:#111721;
+    --line:#242c38;
+    --ink:#e7eef6;
+    --dim:#93a1b1;
+    --dim2:#6d7b8b;
+    --accent:#ff8f1f;
+    --accent2:#59a6ff;
+    --mono:"DejaVu Sans Mono","Liberation Mono",Menlo,Consolas,"Courier New",monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:
+      radial-gradient(1200px 600px at 15% -10%, #18212d 0%, transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, #1a1d2b 0%, transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    font-family:"Inter","Noto Sans SC","Source Han Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    line-height:1.6;
+  }
+  main{max-width:1280px;margin:0 auto;padding:44px 24px 80px}
+
+  /* ---------- header ---------- */
+  header.top{border-bottom:1px solid var(--line);padding-bottom:22px;margin-bottom:26px}
+  .kicker{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);font-weight:600}
+  h1{font-size:30px;line-height:1.25;margin:10px 0 8px;letter-spacing:-.01em}
+  h1 small{font-size:15px;color:var(--dim);font-weight:400;letter-spacing:0;margin-left:10px}
+  .lead{max-width:900px;color:var(--dim);font-size:14px;margin:0}
+  .lead b{color:var(--ink);font-weight:600}
+
+  .metagrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:26px 0 0}
+  .m{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .m dt{font-size:11px;color:var(--dim2);letter-spacing:.08em;text-transform:uppercase}
+  .m dd{margin:3px 0 0;font-size:13px;font-family:var(--mono);color:var(--ink);word-break:break-all}
+
+  /* ---------- note ---------- */
+  .note{
+    margin:22px 0 0;padding:14px 16px;border:1px solid #2b3442;border-left:3px solid var(--accent);
+    background:linear-gradient(180deg,#151b23,#121821);border-radius:8px;font-size:13px;color:var(--dim);
+  }
+  .note b{color:#ffcf9a;font-weight:600}
+  .note code{font-family:var(--mono);font-size:12px;color:#c8d6e5;background:#0c1219;padding:1px 5px;border-radius:4px}
+
+  /* ---------- section titles ---------- */
+  h2{font-size:18px;margin:44px 0 6px;letter-spacing:-.01em}
+  h2 span{font-family:var(--mono);font-size:12px;color:var(--dim2);font-weight:400;margin-left:10px}
+  .hint{color:var(--dim2);font-size:13px;margin:0 0 18px}
+
+  /* ---------- flow ---------- */
+  .paths{display:flex;flex-direction:column;gap:8px}
+  .path{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px 13px;font-size:12.5px}
+  .ptag{font-size:11px;color:#0d1117;background:var(--accent);border-radius:5px;padding:1px 7px;font-weight:600;white-space:nowrap}
+  .pstep{color:#c3d1df;background:#0d141c;border:1px solid var(--line);border-radius:6px;padding:2px 8px;white-space:nowrap}
+  .pstep code{font-family:var(--mono);font-size:11px;color:var(--accent2)}
+  .par{color:var(--dim2);font-family:var(--mono);font-size:11px;white-space:nowrap}
+  .pnote{color:var(--dim2);font-size:11.5px}
+
+  /* ---------- tables ---------- */
+  table{width:100%;border-collapse:collapse;font-size:13px;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:#101720;color:var(--dim);font-weight:600;font-size:12px;letter-spacing:.03em;white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  td code,th code{font-family:var(--mono);font-size:11.5px;color:#c8d6e5}
+  td.num{font-family:var(--mono)}
+  .tblwrap{overflow-x:auto}
+
+  /* ---------- screen cards ---------- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:20px}
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 16px 14px;
+    display:flex;flex-direction:column;gap:12px;
+    transition:border-color .15s ease, transform .15s ease;
+  }
+  .card:hover{border-color:#3a4657;transform:translateY(-1px)}
+  .cardhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .cardhead h3{font-size:14.5px;margin:0;letter-spacing:-.01em}
+  .chip{font-family:var(--mono);font-size:10.5px;color:var(--dim2);border:1px solid var(--line);border-radius:999px;padding:2px 8px;white-space:nowrap}
+  .bezel{
+    background:linear-gradient(180deg,#39424d,#242b33);
+    padding:12px;border-radius:12px;
+    box-shadow:inset 0 1px 0 #4d5865, inset 0 -1px 0 #141a20, 0 10px 22px rgba(0,0,0,.35);
+  }
+  .screen{
+    display:block;width:100%;height:auto;aspect-ratio:2/1;background:#f5f6f2;
+    border-radius:3px;overflow:hidden;
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.15), inset 0 0 18px rgba(0,0,0,.06);
+  }
+  .desc{font-size:12.5px;color:var(--dim);margin:0}
+  .desc code{font-family:var(--mono);font-size:11px;color:#c8d6e5;background:#0d131a;padding:1px 4px;border-radius:3px}
+  .keys{font-size:12px;color:#a7b6c6;margin:0;padding:8px 10px;background:var(--panel2);border:1px solid var(--line);border-radius:8px}
+  .keys b{color:#ffcf9a;font-weight:600;font-family:var(--mono);font-size:11.5px}
+  .src{font-family:var(--mono);font-size:11px;color:var(--dim2);margin:0;word-break:break-all}
+
+  footer{margin-top:52px;padding-top:18px;border-top:1px solid var(--line);color:var(--dim2);font-size:12px}
+  footer code{font-family:var(--mono);font-size:11.5px;color:#a9b8c8}
+</style>
+</head>
+<body>
+<main>
+
+  <header class="top">
+    <div class="kicker">Flipper Zero · Momentum CN · 外置 FAP</div>
+    <h1>SubGHz BF PT2262 <small>功能与界面原型</small></h1>
+    <p class="lead">
+      按 <b>Momentum-Firmware-CN（CN-Clipper 分支）</b> 中 <code>applications/external/subbrute_pt2262</code>
+      的实际源码还原：每一屏都对应真实绘制函数与坐标，画面为 <b>128 × 64 1-bit 单色屏</b>。
+    </p>
+
+    <dl class="metagrid">
+      <div class="m"><dt>appid</dt><dd>subbrute_pt2262</dd></div>
+      <div class="m"><dt>菜单名</dt><dd>SubGHz BF PT2262</dd></div>
+      <div class="m"><dt>分类 / 入口</dt><dd>Sub-GHz / subbrute_app</dd></div>
+      <div class="m"><dt>画面标题串</dt><dd>Sub-GHz BruteForcer 4.0</dd></div>
+      <div class="m"><dt>协议条目</dt><dd>43 协议 + BF existing dump</dd></div>
+      <div class="m"><dt>场景数</dt><dd>8（scenes/）</dd></div>
+    </dl>
+
+    <div class="note">
+      <b>关于源码位置与文案：</b>
+      该应用属于 <code>applications/external</code> 子模块（<code>kalicyh/Momentum-Apps</code>，CN 分支），
+      本仓库默认未初始化该子模块（目录为空），源码取自同分支 <code>bb933d5</code>。
+      应用里的界面文案在 C 代码中是英文（如 <code>"Please select values to calc:"</code>、<code>"Start"</code>、<code>"Saved!"</code>；
+      <code>application.fam</code> 的 <code>name_zh</code> 与英文名相同），中文固件靠 canvas 对非 ASCII 文本自动切换中文字库，
+      所以本原型<b>按代码语义译为中文</b>，协议名、频点、<code>Te</code> 等参数名保持源码原样。
+    </div>
+  </header>
+
+  <h2>界面流转 <span>scenes/subbrute_scene_config.h</span></h2>
+  <p class="hint">8 个场景构成 4 条路径，其中「攻击准备」是中枢：可开始爆破、保存转储、进入额外设置。</p>
+<div class="paths">
+    <div class="path"><span class="ptag">爆破</span><span class="pstep">主菜单 <code>Start</code></span><span class="par">OK ▶</span><span class="pstep">攻击准备 <code>SetupAttack</code></span><span class="par">OK ▶</span><span class="pstep">运行攻击 <code>RunAttack</code></span><span class="pnote">遍历完成 / OK 停止 ↺ 回到攻击准备</span></div>
+    <div class="path"><span class="ptag">保存</span><span class="pstep">攻击准备</span><span class="par">短按 ↑ ▶</span><span class="pstep">保存命名 <code>SaveName</code></span><span class="par">▶</span><span class="pstep">保存成功 <code>SaveSuccess</code></span><span class="pnote">1.5s 自动关闭</span></div>
+    <div class="path"><span class="ptag">调参</span><span class="pstep">攻击准备</span><span class="par">长按 ↑ ▶</span><span class="pstep">额外设置 <code>SetupExtra</code></span><span class="par">OK ▶</span><span class="pstep">展开项（Repeats / Te / PT2262码）</span></div>
+    <div class="path"><span class="ptag">载入转储</span><span class="pstep">主菜单（BF existing dump）</span><span class="par">OK ▶</span><span class="pstep">文件选择 <code>LoadFile</code></span><span class="par">▶</span><span class="pstep">字节选择 <code>LoadSelect</code></span><span class="par">OK ▶</span><span class="pstep">攻击准备</span></div>
+  </div>
+
+  <h2>功能清单 <span>每个功能对应一屏</span></h2>
+  <p class="hint">功能、交互与代码位置一一对应；屏幕编号与下方卡片一致。</p>
+  <div class="tblwrap">
+  <table>
+    <thead>
+      <tr><th>#</th><th>功能</th><th>界面</th><th>交互</th><th>代码位置</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="num">1</td><td>协议 / 频点选择</td><td>主菜单</td><td>↑↓ 移动、←→ 调整重复次数、OK 进入、← 退出</td><td><code>views/subbrute_main_view.c</code></td></tr>
+      <tr><td class="num">2</td><td>重复次数（xN 徽标）</td><td>主菜单行右侧</td><td>←→ 在 1×~3× 协议默认值之间调</td><td><code>main_view.c → draw_is_ordinary_selected()</code></td></tr>
+      <tr><td class="num">3</td><td>载入已有转储（BF existing dump）</td><td>文件浏览器</td><td>浏览 <code>/ext/subghz</code> 下的 <code>.sub</code></td><td><code>scenes/subbrute_scene_load_file.c</code></td></tr>
+      <tr><td class="num">4</td><td>爆破字节选择（单 / 双字节）</td><td>8 字节选择</td><td>←→ 选字节、↑ 切单双字节、OK 确认</td><td><code>scenes/subbrute_scene_load_select.c</code></td></tr>
+      <tr><td class="num">5</td><td>攻击准备 / 步进微调</td><td>攻击界面（待机）</td><td>←→ ±1（长按 ±50）、↓ 手动重发、OK 开始</td><td><code>views/subbrute_attack_view.c</code></td></tr>
+      <tr><td class="num">6</td><td>自动遍历爆破</td><td>攻击界面（运行）</td><td>OK / ← 停止，回到准备界面</td><td><code>scenes/subbrute_scene_run_attack.c</code></td></tr>
+      <tr><td class="num">7</td><td>额外参数（Delay / Repeats / Te / PT2262码）</td><td>VariableItemList</td><td>长按 ↑ 进入，左右改值</td><td><code>scenes/subbrute_scene_setup_extra.c</code></td></tr>
+      <tr><td class="num">8</td><td>保存转储 + 命名</td><td>文本输入 / 成功弹窗</td><td>短按 ↑ 保存，自动生成名称</td><td><code>subbrute_scene_save_name.c / save_success.c</code></td></tr>
+      <tr><td class="num">9</td><td>解析失败提示</td><td>存储错误消息框</td><td>← 返回主菜单</td><td><code>subbrute_scene_load_file.c</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>界面原型 <span>128 × 64 · 单色</span></h2>
+  <p class="hint">卡片内即真实屏幕比例；文字大小按源码字体层级（FontPrimary / FontSecondary / FontBigNumbers）近似还原。</p>
+
+  <section class="grid">
+
+    <article class="card">
+      <div class="cardhead"><h3>01 · 主菜单（默认）</h3><span class="chip">Start</span></div>
+      <div class="bezel"><div class="scr" data-screen="main"></div></div>
+      <p class="desc">黑色标题条里居中显示版本串 <code>SUB_BRUTE_FORCER_VERSION</code>；列表一屏 3 行（<code>ITEMS_ON_SCREEN 3</code>、行高 16）；选中行用 <code>elements_frame()</code> 描边并向左移 1px，右侧是 44 行的滚动条。默认选中 <code>CAME 12bit 433MHz</code>（<code>settings-&gt;last_index</code>）。</p>
+      <p class="keys"><b>↑↓</b> 选择协议　<b>←→</b> 减少/增加重复次数　<b>OK</b> 进入　<b>←</b> 退出并保存设置</p>
+      <p class="src">views/subbrute_main_view.c · subbrute_main_view_draw_is_ordinary_selected()</p>
+    </article>
+
+    <article class="card">
+      <div class="cardhead"><h3>02 · 主菜单（PT2262 分组）</h3><span class="chip">xN 徽标</span></div>
+      <div class="bezel"><div class="scr" data-screen="main-pt2262"></div></div>
+      <p class="desc">滚到 PT2262 分组，选中 <code>PT2262 24bit 433MHz</code>。行尾的 <code>x6</code> 只在「当前重复数 &gt; 协议默认值」时绘制（本屏把默认 4 调到 6）；默认状态下不显示任何徽标，因此第 01 屏是干净的。</p>
+      <p class="keys"><b>←→</b> 调整重复数（范围：协议默认值 ~ 3× 默认值，PT2262 为 4~12）</p>
+      <p class="src">views/subbrute_main_view.c · if(current_repeat_count &gt; min_repeat_count)</p>
+    </article>
+
+    <article class="card">
+      <div class="cardhead"><h3>03 · 载入转储 · 选择字节</h3><span class="chip">LoadSelect</span></div>
+      <div class="bezel"><div class="scr" data-screen="select-1b"></div></div>
+      <p class="desc">解析 <code>.sub</code> 成功后进入。键值按 8 个 <code>%02X</code> 字节横排（间距 15px），反色圆角框标出「将被替换」的字节；进入时定位到最右字节（<code>set_index(view, 7, …)</code>），因此只有左箭头。顶部按钮用于切换单/双字节。</p>
+      <p class="keys"><b>←→</b> 移动字节　<b>OK</b> 计算并进入攻击准备　<b>↑</b> 切换双字节　<b>←</b> 返回</p>
+      <p class="src">scenes/subbrute_scene_load_select.c + main_view.c · subbrute_main_view_draw_is_byte_selected()</p>
+    </article>
+
+    <article class="card">
+      <div class="cardhead"><h3>04 · 载入转储 · 双字节模式</h3><span class="chip">two bytes</span></div>
+      <div class="bezel"><div class="scr" data-screen="select-2b"></div></div>
+      <p class="desc">按 ↑ 切到双字节：反色框横跨相邻两格（宽 31px），对 16 位区间做爆破，上限变为 <code>0xFFFF</code>；顶部按钮文字同步变成「单字节」。</p>
+      <p class="keys"><b>↑</b> 切回单字节　<b>←→</b> 移动双字节窗口　<b>OK</b> 确认</p>
+      <p class="src">subbrute_main_view.c · two_bytes 分支（ITEM_WIDTH*2 + ITEMS_INTERVAL*2 + 1）</p>
+    </article>
+
+    <article class="card">
+      <div class="cardhead"><h3>05 · 攻击准备（PT2262 433MHz）</h3><span class="chip">SetupAttack</span></div>
+      <div class="bezel"><div class="scr" data-screen="attack-ready"></div></div>
+      <p class="desc">大号数字是 <code>当前步/上限</code>；PT2262 的上限固定为 <b>6561</b>（8 位三态 DIP，3⁸，见 <code>subbrute_protocol_calc_max_value()</code>）。顶部中间 <code>x4</code> 是本轮发送重复数，底部/顶部五个按钮对应源码里的 <code>-1 / +1 / Start / Save / Resend</code>。</p>
+      <p class="keys"><b>←→</b> ±1（长按 ±50）　<b>OK</b> 开始　<b>↓</b> 手动重发当前码　<b>↑短</b> 保存　<b>↑长</b> 额外设置　<b>←</b> 返回</p>
+      <p class="src">views/subbrute_attack_view.c · subbrute_attack_view_draw()（!is_attacking 分支）</p>
+    </article>
+
+    <article class="card">
+      <div class="cardhead"><h3>06 · 攻击准备（8bit 协议）</h3><span class="chip">数字分支</span></div>
+      <div class="bezel"><div class="scr" data-screen="attack-ready-8bit"></div></div>
+      <p class="desc">同一绘制函数里数字按上限自适应：<code>max ≤ 0xFF</code> 用 3 位（Chamberlain 8bit 上限 255，本屏）、<code>max ≤ 9999</code> 用 4 位、<code>max &gt; 9999</code> 用 5 位（当前协议表里最后一种分支不可达，代码保留）。</p>
+      <p class="keys">与上一屏完全相同的按键布局，仅数字位数与协议名不同</p>
+      <p class="src">subbrute_attack_view.c · "%03d/%03d" / "%04d/%04d" / 5 位分支</p>
+    </article>
+
+    <article class="card">
+      <div class="cardhead"><h3>07 · 运行攻击</h3><span class="chip">RunAttack</span></div>
+      <div class="bezel"><div class="scr" data-screen="attack-run"></div></div>
+      <p class="desc">自动从当前步开始逐个发射：顶部协议名、大号步进、圆角进度条（<code>elements_progress_bar(8,37,110,p)</code>）、右下角 <code>Sub1ghz_14</code> 帧动画、左下角 <code>x4</code> + <code>repeats</code>。遍历完成会「背光闪 + 双振动」并自动回到准备界面。</p>
+      <p class="keys"><b>OK</b> / <b>←</b> 停止发送并回到攻击准备</p>
+      <p class="src">scenes/subbrute_scene_run_attack.c + attack_view.c（is_attacking 分支）</p>
+    </article>
+
+    <article class="card">
+      <div class="cardhead"><h3>08 · 额外设置（一级）</h3><span class="chip">SetupExtra</span></div>
+      <div class="bezel"><div class="scr" data-screen="extra-1"></div></div>
+      <p class="desc">攻击准备界面长按 ↑ 进入系统 VariableItemList：一屏 4 行、行高 16、选中行整行反色。「时间延迟」范围 0–255（单位 ms），「显示更多」进入展开项。</p>
+      <p class="keys"><b>↑↓</b> 移动　<b>←→</b> 改值　<b>OK</b> 进入「显示更多」　<b>←</b> 返回</p>
+      <p class="src">scenes/subbrute_scene_setup_extra.c · init_var_list(false)</p>
+    </article>
+
+    <article class="card">
+      <div class="cardhead"><h3>09 · 额外设置（展开）</h3><span class="chip">Repeats / Te / 码型</span></div>
+      <div class="bezel"><div class="scr" data-screen="extra-2"></div></div>
+      <p class="desc">展开后追加：<b>重复次数</b> 1–100、<b>Te</b> 100–600 µs（协议 te 为 0 时不显示，PT2262 为 350 故显示）、<b>PT2262码</b> 仅 PT2262 五个频点出现，循环 9 种常见抬杆码（见下方编码表）。</p>
+      <p class="keys"><b>←→</b> 改值（改动即时写入 worker，返回即生效）　<b>←</b> 返回</p>
+      <p class="src">subbrute_scene_setup_extra.c · opencode_names[] / subbrute_worker_get_is_pt2262()</p>
+    </article>
+
+    <article class="card">
+      <div class="cardhead"><h3>10 · 保存转储 · 命名</h3><span class="chip">SaveName</span></div>
+      <div class="bezel"><div class="scr" data-screen="save-name"></div></div>
+      <p class="desc">短按 ↑ 进入系统 TextInput：默认名由 <code>name_generator_make_auto(prefix)</code> 生成，<code>prefix</code> 取文件协议名（PT2262 为 <code>Princeton</code>），格式 <code>Princeton_YYYY-MM-DD_HH,MM,SS</code>；超宽时按 TextInput 规则截断加省略号。右下角「保存」键提交到 <code>/ext/subghz</code>。</p>
+      <p class="keys"><b>←→↑↓</b> 移动光标键　<b>OK</b> 输入　右侧保存键提交　<b>←</b> 取消</p>
+      <p class="src">scenes/subbrute_scene_save_name.c（text_input_set_header_text "Name of file"）</p>
+    </article>
+
+    <article class="card">
+      <div class="cardhead"><h3>11 · 保存成功</h3><span class="chip">SaveSuccess</span></div>
+      <div class="bezel"><div class="scr" data-screen="save-ok"></div></div>
+      <p class="desc">写入成功后显示 1.5 秒 Popup：<code>DolphinNice_96x59</code> 图标（FAP 自带资源，本原型直接嵌入该 PNG）+ 标题 <code>"Saved!"</code>；超时或返回后回到攻击准备界面。</p>
+      <p class="keys">无需操作，1.5s 自动关闭（<code>popup_set_timeout(1500)</code>）</p>
+      <p class="src">scenes/subbrute_scene_save_success.c</p>
+    </article>
+
+    <article class="card">
+      <div class="cardhead"><h3>12 · 载入转储 · 文件浏览器</h3><span class="chip">LoadFile</span></div>
+      <div class="bezel"><div class="scr" data-screen="browser"></div></div>
+      <p class="desc">系统文件浏览器，起始目录 <code>SUBBRUTE_PATH = EXT_PATH("subghz")</code>，扩展名过滤 <code>.sub</code>，文件图标为 FAP 的 <code>sub1_10px</code>；一屏 5 行、行高 12，选中行整行反色并在四角点白。</p>
+      <p class="keys"><b>↑↓</b> 移动　<b>OK</b> 选择 / 进入目录　<b>←</b> 返回上一层 / 取消</p>
+      <p class="src">scenes/subbrute_scene_load_file.c · dialog_file_browser_show()</p>
+    </article>
+
+    <article class="card">
+      <div class="cardhead"><h3>13 · 解析失败</h3><span class="chip">DialogMessage</span></div>
+      <div class="bezel"><div class="scr" data-screen="load-error"></div></div>
+      <p class="desc">缺字段时弹出存储错误框：正文拼自 <code>"Cannot parse\nfile: %s"</code>，<code>%s</code> 是 <code>subbrute_device_error_get_desc()</code> 给出的原因（缺协议头 / 频率不允许 / 协议不支持 / 缺 Bit / 缺 Key / Te 等），左侧是 <code>SDQuestion_35x43</code> 图标。</p>
+      <p class="keys"><b>←</b> / 左键「返回」→ 停止并回主菜单</p>
+      <p class="src">subbrute_scene_load_file.c + subbrute_device.c · subbrute_device_error_get_desc()</p>
+    </article>
+
+  </section>
+
+  <h2>PT2262 参数 <span>subbrute_protocols.c</span></h2>
+  <p class="hint">五个频点的定义完全一致，只改频率；<code>max_value</code> 统一为 6561，等于 8 位三态拨码（0/1/悬空）的全部组合，即 3 的 8 次方。</p>
+  <div class="tblwrap">
+  <table>
+    <thead><tr><th>菜单显示名</th><th>频率</th><th>位数</th><th>Te</th><th>默认重复</th><th>上限</th><th>Preset / 文件协议</th></tr></thead>
+    <tbody>
+      <tr><td>PT2262 24bit 315MHz</td><td class="num">315 000 000</td><td class="num">24</td><td class="num">350</td><td class="num">4</td><td class="num">6561</td><td><code>Ook650Async / Princeton</code></td></tr>
+      <tr><td>PT2262 24bit 418MHz</td><td class="num">418 000 000</td><td class="num">24</td><td class="num">350</td><td class="num">4</td><td class="num">6561</td><td><code>Ook650Async / Princeton</code></td></tr>
+      <tr><td>PT2262 24bit 430MHz</td><td class="num">430 000 000</td><td class="num">24</td><td class="num">350</td><td class="num">4</td><td class="num">6561</td><td><code>Ook650Async / Princeton</code></td></tr>
+      <tr><td>PT2262 24bit 430.5MHz</td><td class="num">430 500 000</td><td class="num">24</td><td class="num">350</td><td class="num">4</td><td class="num">6561</td><td><code>Ook650Async / Princeton</code></td></tr>
+      <tr><td>PT2262 24bit 433MHz</td><td class="num">433 920 000</td><td class="num">24</td><td class="num">350</td><td class="num">4</td><td class="num">6561</td><td><code>Ook650Async / Princeton</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>PT2262 常见抬杆码 <span>setup_extra 的码型列表</span></h2>
+  <p class="hint">「PT2262码」把最后 8 bit 的按键码固定为下表值，前面 16 bit（8 位三态拨码）参与遍历；表内数值取自 <code>subbrute_protocols.c</code> 的注释。</p>
+  <div class="tblwrap">
+  <table>
+    <thead><tr><th>序号</th><th>界面显示</th><th>opencode</th><th>按键码</th><th>十进制</th><th>源码注释</th></tr></thead>
+    <tbody>
+      <tr><td class="num">0</td><td class="num">0001</td><td class="num">0</td><td class="num">0x03</td><td class="num">3</td><td>PT2262常见抬杆码3</td></tr>
+      <tr><td class="num">1</td><td class="num">0010</td><td class="num">1</td><td class="num">0x0C</td><td class="num">12</td><td>常见抬杆码12</td></tr>
+      <tr><td class="num">2</td><td class="num">0100</td><td class="num">2</td><td class="num">0x30</td><td class="num">48</td><td>常见抬杆码48</td></tr>
+      <tr><td class="num">3</td><td class="num">1000</td><td class="num">3</td><td class="num">0xC0</td><td class="num">192</td><td>常见抬杆码192</td></tr>
+      <tr><td class="num">4</td><td class="num">1100</td><td class="num">4</td><td class="num">0xF0</td><td class="num">240</td><td>常见抬杆码240</td></tr>
+      <tr><td class="num">5</td><td class="num">0F00</td><td class="num">5</td><td class="num">0x10</td><td class="num">16</td><td>常见抬杆码16</td></tr>
+      <tr><td class="num">6</td><td class="num">00F0</td><td class="num">6</td><td class="num">0x04</td><td class="num">4</td><td>常见抬杆码4</td></tr>
+      <tr><td class="num">7</td><td class="num">F000</td><td class="num">7</td><td class="num">0x40</td><td class="num">64</td><td>常见抬杆码64</td></tr>
+      <tr><td class="num">8</td><td class="num">1001</td><td class="num">8</td><td class="num">0xC3</td><td class="num">195</td><td>常见抬杆码195</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <footer>
+    原型文件：<code>subghz_bf_pt2262_ui.html</code>（本仓库根目录）· 未改动仓库内任何固件源码。
+    源码位于 external 子模块：<code>applications/external/subbrute_pt2262</code>，如需在设备上编译，请先执行
+    <code>git submodule update --init applications/external</code> 初始化（默认目录为空）。
+    上游 <code>CONTRIBUTING.md</code> 明确不接受 AI 参与提交，若要把改动回馈上游，请按人类贡献流程处理。
+  </footer>
+
+</main>
+
+<script>
+(function(){
+  "use strict";
+
+  const NS = "http://www.w3.org/2000/svg";
+  const MONO = "'DejaVu Sans Mono','Liberation Mono',Menlo,Consolas,'Courier New',monospace";
+  const CJK  = "'Noto Sans SC','Source Han Sans SC','PingFang SC','Microsoft YaHei','WenQuanYi Micro Hei',sans-serif";
+
+  const DOLPHIN = "iVBORw0KGgoAAAANSUhEUgAAAGAAAAA7CAIAAAALsxhbAAAACXBIWXMAAAsTAAALEwEAmpwYAAAGQ2lUWHRYTUw6Y29tLmFkb2JlLnhtcAAAAAAAPD94cGFja2V0IGJlZ2luPSLvu78iIGlkPSJXNU0wTXBDZWhpSHpyZVN6TlRjemtjOWQiPz4gPHg6eG1wbWV0YSB4bWxuczp4PSJhZG9iZTpuczptZXRhLyIgeDp4bXB0az0iQWRvYmUgWE1QIENvcmUgNi4wLWMwMDIgNzkuMTY0NDYwLCAyMDIwLzA1LzEyLTE2OjA0OjE3ICAgICAgICAiPiA8cmRmOlJERiB4bWxuczpyZGY9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMiPiA8cmRmOkRlc2NyaXB0aW9uIHJkZjphYm91dD0iIiB4bWxuczp4bXA9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC8iIHhtbG5zOmRjPSJodHRwOi8vcHVybC5vcmcvZGMvZWxlbWVudHMvMS4xLyIgeG1sbnM6cGhvdG9zaG9wPSJodHRwOi8vbnMuYWRvYmUuY29tL3Bob3Rvc2hvcC8xLjAvIiB4bWxuczp4bXBNTT0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wL21tLyIgeG1sbnM6c3RFdnQ9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9zVHlwZS9SZXNvdXJjZUV2ZW50IyIgeG1wOkNyZWF0b3JUb29sPSJBZG9iZSBQaG90b3Nob3AgMjEuMiAoV2luZG93cykiIHhtcDpDcmVhdGVEYXRlPSIyMDIxLTAyLTEwVDIyOjM3OjMzKzEwOjAwIiB4bXA6TW9kaWZ5RGF0ZT0iMjAyMS0wMi0xMFQyMjozODo1NSsxMDowMCIgeG1wOk1ldGFkYXRhRGF0ZT0iMjAyMS0wMi0xMFQyMjozODo1NSsxMDowMCIgZGM6Zm9ybWF0PSJpbWFnZS9wbmciIHBob3Rvc2hvcDpDb2xvck1vZGU9IjMiIHBob3Rvc2hvcDpJQ0NQcm9maWxlPSJzUkdCIElFQzYxOTY2LTIuMSIgeG1wTU06SW5zdGFuY2VJRD0ieG1wLmlpZDo2MDliNTg1ZC04NDM3LTkxNDAtODA3YS1jNDEyY2FhZDcwYjgiIHhtcE1NOkRvY3VtZW50SUQ9ImFkb2JlOmRvY2lkOnBob3Rvc2hvcDplY2ZhOGUxYy01MDNhLWU0NDktOTEzNy01ODAyOTZkZWIyNTEiIHhtcE1NOk9yaWdpbmFsRG9jdW1lbnRJRD0ieG1wLmRpZDplNjM3NDA3Zi01NzY1LTg1NGItOWIzYy1iMWUyYjFmZThhNzIiPiA8eG1wTU06SGlzdG9yeT4gPHJkZjpTZXE+IDxyZGY6bGkgc3RFdnQ6YWN0aW9uPSJjcmVhdGVkIiBzdEV2dDppbnN0YW5jZUlEPSJ4bXAuaWlkOmU2Mzc0MDdmLTU3NjUtODU0Yi05YjNjLWIxZTJiMWZlOGE3MiIgc3RFdnQ6d2hlbj0iMjAyMS0wMi0xMFQyMjozNzozMysxMDowMCIgc3RFdnQ6c29mdHdhcmVBZ2VudD0iQWRvYmUgUGhvdG9zaG9wIDIxLjIgKFdpbmRvd3MpIi8+IDxyZGY6bGkgc3RFdnQ6YWN0aW9uPSJjb252ZXJ0ZWQiIHN0RXZ0OnBhcmFtZXRlcnM9ImZyb20gaW1hZ2UvYm1wIHRvIGltYWdlL3BuZyIvPiA8cmRmOmxpIHN0RXZ0OmFjdGlvbj0ic2F2ZWQiIHN0RXZ0Omluc3RhbmNlSUQ9InhtcC5paWQ6NjA5YjU4NWQtODQzNy05MTQwLTgwN2EtYzQxMmNhYWQ3MGI4IiBzdEV2dDp3aGVuPSIyMDIxLTAyLTEwVDIyOjM4OjU1KzEwOjAwIiBzdEV2dDpzb2Z0d2FyZUFnZW50PSJBZG9iZSBQaG90b3Nob3AgMjEuMiAoV2luZG93cykiIHN0RXZ0OmNoYW5nZWQ9Ii8iLz4gPC9yZGY6U2VxPiA8L3htcE1NOkhpc3Rvcnk+IDwvcmRmOkRlc2NyaXB0aW9uPiA8L3JkZjpSREY+IDwveDp4bXBtZXRhPiA8P3hwYWNrZXQgZW5kPSJyIj8+EtbvQgAAAv5JREFUeJzVWtmSxCAIxKn8/y9nH6xlHFGUy5B+msMIdhptTcp93/ASlFKWbdyHc/l2546WlJ3BS9uvO0yroDpUS3pIlqmTnASV4pmYheuMBPmyY+z2456HEUHsAMB93zvTfIdcBMWxU6HgKBFB0exUSDlKRNAxiDjKQtAZ+SiQgqDz7OyLKDyzLo9hOLsnHMZiImL7ZdCorcbMxdLfkZ2arlpNswuN8nzMknWbppYdxZD4S5h/l7H8CZIOj2FKGpGWWKtTHUfOJaa4+e0Y6gh1RTEsXvv0n2IVq7j/AXtHPzzsPVR4KshrtU5liBIpyAtYqpvgPVH4Mg/JFCFFCEFdrXn5wBnatY/+hfnoZgB/gmge3bwbwdQmOwqOPAniM+isM7gyNYw79OhSjh54qkE3GY590h+NCnpyFauuR7roKKJ0HIkuXyvowBR7IEqUgmqP+8TrDsYhXk0hq9gj51gQoyb1WHqC7AbPcqbTxlXQtLOGSvEliCakHqedIxDSxDezZHJhANqLZZwuHMGKplDzWXFB2FxjP0VtuwL2PCwOawG7HBV7MRUEJrFdo2hZv9tzwlBPGAGBkzZ6HPjl6C1MybYaFi833Bkp+jmMxRzEPGziL+RCklnp8bmJGc6HuZO871KrachOW3eHlcWHmz5Rgm2B6CwvzJk6rC9+8/CNbcxD5Nnaxo9z1ImjC9QfHtvzYJiiqTyrnVlWP//23/1ympXtsr5colvy/BHN8D5HHDW0k3EqP80TNPBBjg5lKBaXnn1Bywg/j42iF0dDc5iQI81ezIujV1hneucwVW6rYRwSrS9INvvAhroXezELR7S+dP1EY6bx+nm9WVVz9KIZWq+gtgtFYHjDMRBTZaUU2YGZdJzJtVPBm1Vx6pujxWbJOZrZemwgfja/KaW31BesFKR5eQEPg/hmybWDGLKDOevf7mCk9Jb1q4KpL3B5kXzmADP7QwR/L0spDi9Q4XTTfgXiodOCV7rbG2bYdUtH/vqC1W7jxFFmZoKWe7E/MNbqUo7gj74AAAAASUVORK5CYII=";
+  const SUBICON = "iVBORw0KGgoAAAANSUhEUgAAAA4AAAAOAQAAAAA3MxB8AAAAKElEQVQI12O4/4Zh/xeG/BsM8S8YQlaAEJCRc4NhzxeGO28Y/vyBIwCpCBXoCHL4PAAAAABJRU5ErkJggg==";
+
+  /* ---------------- primitives ---------------- */
+  function svgRoot(){
+    const s = document.createElementNS(NS, "svg");
+    s.setAttribute("viewBox", "0 0 128 64");
+    s.setAttribute("class", "screen");
+    s.setAttribute("preserveAspectRatio", "xMidYMid meet");
+    return s;
+  }
+  function R(s, x, y, w, h, o){
+    o = o || {};
+    const r = document.createElementNS(NS, "rect");
+    r.setAttribute("x", x); r.setAttribute("y", y);
+    r.setAttribute("width", w); r.setAttribute("height", h);
+    if(o.rx) r.setAttribute("rx", o.rx);
+    if(o.stroke){
+      r.setAttribute("fill", "none");
+      r.setAttribute("stroke", o.stroke);
+      r.setAttribute("stroke-width", o.sw || 1);
+    }else{
+      r.setAttribute("fill", o.fill || "#000");
+    }
+    r.setAttribute("shape-rendering", "crispEdges");
+    s.appendChild(r);
+    return r;
+  }
+  function L(s, x1, y1, x2, y2, color){
+    const l = document.createElementNS(NS, "line");
+    l.setAttribute("x1", x1); l.setAttribute("y1", y1);
+    l.setAttribute("x2", x2); l.setAttribute("y2", y2);
+    l.setAttribute("stroke", color || "#000");
+    l.setAttribute("stroke-width", 1);
+    l.setAttribute("shape-rendering", "crispEdges");
+    s.appendChild(l);
+    return l;
+  }
+  function T(s, x, y, str, o){
+    o = o || {};
+    const t = document.createElementNS(NS, "text");
+    const size = o.size || 7;
+    t.setAttribute("x", x); t.setAttribute("y", y);
+    t.setAttribute("font-size", size);
+    t.setAttribute("fill", o.fill || "#000");
+    t.setAttribute("text-anchor", o.anchor || "start");
+    t.setAttribute("font-weight", o.weight || "400");
+    t.setAttribute("font-family", /[\u2E80-\u9FFF\uFF00-\uFFEF]/.test(str) ? CJK : MONO);
+    if(o.ls !== undefined) t.setAttribute("letter-spacing", o.ls);
+    t.textContent = str;
+    s.appendChild(t);
+    return t;
+  }
+  function IMG(s, x, y, w, h, href){
+    const i = document.createElementNS(NS, "image");
+    i.setAttribute("x", x); i.setAttribute("y", y);
+    i.setAttribute("width", w); i.setAttribute("height", h);
+    i.setAttribute("href", "data:image/png;base64," + href);
+    s.appendChild(i);
+    return i;
+  }
+  function P(s, d, fill){
+    const p = document.createElementNS(NS, "path");
+    p.setAttribute("d", d);
+    p.setAttribute("fill", fill || "#fff");
+    s.appendChild(p);
+    return p;
+  }
+
+  /* text width estimate: CJK = 1em, latin = .6em */
+  function tw(str, size){
+    let w = 0;
+    for(const ch of str){
+      w += /[\u2E80-\u9FFF\uFF00-\uFFEF]/.test(ch) ? size : size * 0.6;
+    }
+    return w;
+  }
+
+  /* ---------------- flipper widgets ---------------- */
+  // elements_frame(): 1px frame shifted 1px on right/bottom + corner dot
+  function eframe(s, x, y, w, h){
+    L(s, x + 2, y, x + w - 2, y);
+    L(s, x + 1, y + h - 1, x + w, y + h - 1);
+    L(s, x + 2, y + h, x + w - 1, y + h);
+    L(s, x, y + 2, x, y + h - 2);
+    L(s, x + w - 1, y + 1, x + w - 1, y + h - 2);
+    L(s, x + w, y + 2, x + w, y + h - 2);
+    R(s, x + 1, y + 1, 1, 1, {});
+  }
+
+  // elements_scrollbar_pos / elements_scrollbar
+  function scrollbar(s, y, h, pos, total){
+    R(s, 125, y, 3, h, {fill:"#fff"});
+    for(let i = y; i < y + h; i += 2) R(s, 126, i, 1, 1, {});
+    if(total){
+      const bh = Math.max(h / total, 1);
+      R(s, 125, y + bh * pos, 3, bh, {});
+    }
+  }
+
+  function wedgeR(s, x){ L(s, x, 64, x, 52); L(s, x+1, 64, x+1, 53); L(s, x+2, 64, x+2, 54); }
+  function wedgeL(s, x){ L(s, x, 64, x, 52); L(s, x-1, 64, x-1, 53); L(s, x-2, 64, x-2, 54); }
+  function wedgeRD(s, x){ L(s, x, 0, x, 11); L(s, x+1, 0, x+1, 10); L(s, x+2, 0, x+2, 9); }
+  function wedgeLD(s, x){ L(s, x, 0, x, 11); L(s, x-1, 0, x-1, 10); L(s, x-2, 0, x-2, 9); }
+
+  // elements_button_* : black 12px button with arrow icon + label
+  function btn(s, kind, label){
+    const size = 8;
+    const w = Math.round(tw(label, size) + 6 + 10);
+    let x, y;
+    if(kind === "left"){ x = 0; y = 52; }
+    if(kind === "right"){ x = 128 - w; y = 52; }
+    if(kind === "center"){ x = Math.round((128 - w) / 2); y = 52; }
+    if(kind === "up"){ x = 0; y = 0; }
+    if(kind === "down"){ x = 128 - w; y = 0; }
+
+    R(s, x, y, w, 12, {});
+    if(kind === "left") wedgeR(s, x + w);
+    if(kind === "right") wedgeL(s, x);
+    if(kind === "center"){ wedgeR(s, x + w); wedgeL(s, x); }
+    if(kind === "up") wedgeRD(s, x + w);
+    if(kind === "down") wedgeLD(s, x);
+
+    if(kind === "left"){
+      P(s, "M" + (x+3) + " " + (y+6.5) + " L" + (x+7) + " " + (y+2.5) + " L" + (x+7) + " " + (y+10.5) + " Z");
+      T(s, x + 13, y + 9, label, {size:size, fill:"#fff"});
+    }else if(kind === "right"){
+      P(s, "M" + (x+w-3) + " " + (y+6.5) + " L" + (x+w-7) + " " + (y+2.5) + " L" + (x+w-7) + " " + (y+10.5) + " Z");
+      T(s, x + 3, y + 9, label, {size:size, fill:"#fff"});
+    }else if(kind === "center"){
+      R(s, x + 1.5, y + 2.5, 7, 7, {rx:1.5, stroke:"#fff", sw:1.2});
+      R(s, x + 4, y + 5, 2, 2, {fill:"#fff"});
+      T(s, x + 11, y + 9, label, {size:size, fill:"#fff"});
+    }else if(kind === "up"){
+      P(s, "M" + (x+3) + " " + (y+6.5) + " L" + (x+6.5) + " " + (y+2) + " L" + (x+10) + " " + (y+6.5) + " Z");
+      T(s, x + 13, y + 9, label, {size:size, fill:"#fff"});
+    }else if(kind === "down"){
+      P(s, "M" + (x+w-3) + " " + (y+5.5) + " L" + (x+w-6.5) + " " + (y+10) + " L" + (x+w-10) + " " + (y+5.5) + " Z");
+      T(s, x + 3, y + 9, label, {size:size, fill:"#fff"});
+    }
+  }
+
+  function progressBar(s, x, y, w, p){
+    R(s, x, y, w, 9, {rx:3, stroke:"#000", sw:1});
+    R(s, x + 1, y + 1, Math.round(p * (w - 2)), 7, {});
+  }
+
+  /* ---------------- screens ---------------- */
+  const screens = {};
+
+  /* 01 主菜单（默认，CAME 433 选中） */
+  screens["main"] = function(){
+    const s = svgRoot();
+    R(s, 0, 0, 128, 14, {});
+    T(s, 64, 10.5, "Sub-GHz BruteForcer 4.0", {size:9, anchor:"middle", fill:"#fff", weight:"600", ls:-0.1});
+    const items = ["CAME 12bit 330MHz", "CAME 12bit 433MHz", "CAME 12bit 868MHz"];
+    items.forEach(function(name, p){
+      const yf = 15 + p * 16;
+      const base = 23 + p * 16;
+      if(p === 1){ eframe(s, 1, yf, 124, 15); T(s, 3, base, name, {size:7.5}); }
+      else T(s, 4, base, name, {size:7.5});
+    });
+    scrollbar(s, 16, 48, 4, 44);
+    return s;
+  };
+
+  /* 02 主菜单（PT2262 分组 / x6） */
+  screens["main-pt2262"] = function(){
+    const s = svgRoot();
+    R(s, 0, 0, 128, 14, {});
+    T(s, 64, 10.5, "Sub-GHz BruteForcer 4.0", {size:9, anchor:"middle", fill:"#fff", weight:"600", ls:-0.1});
+    const items = ["PT2262 24bit 430.5MHz", "PT2262 24bit 433MHz", "BF existing dump"];
+    items.forEach(function(name, p){
+      const yf = 15 + p * 16;
+      const base = 23 + p * 16;
+      if(p === 1){ eframe(s, 1, yf, 124, 15); T(s, 3, base, name, {size:7.5}); }
+      else T(s, 4, base, name, {size:7.5});
+    });
+    T(s, 113, 39, "x6", {size:6.5});
+    scrollbar(s, 16, 48, 41, 44);
+    return s;
+  };
+
+  function byteRow(s, bytes, sel, twoBytes){
+    T(s, 64, 24, "请选择要计算的字节", {size:8, anchor:"middle"});
+    if(twoBytes){
+      R(s, 15 * sel - 11, 27, 31, 13, {rx:2});
+    }else{
+      R(s, 4 + sel * 15, 27, 15, 13, {rx:2});
+    }
+    for(let i = 0; i < 8; i++){
+      const invert = twoBytes ? (i === sel || i === sel - 1) : (i === sel);
+      T(s, 6 + i * 15, 37, bytes[i], {size:7, fill: invert ? "#fff" : "#000"});
+    }
+  }
+
+  /* 03 选字节（单字节，index 7） */
+  screens["select-1b"] = function(){
+    const s = svgRoot();
+    const bytes = ["00","00","00","00","00","0C","00","03"];
+    byteRow(s, bytes, 7, false);
+    btn(s, "up", "双字节");
+    btn(s, "left", "");
+    btn(s, "center", "选择");
+    return s;
+  };
+
+  /* 04 选字节（双字节） */
+  screens["select-2b"] = function(){
+    const s = svgRoot();
+    const bytes = ["00","00","00","00","00","0C","00","03"];
+    byteRow(s, bytes, 7, true);
+    btn(s, "up", "单字节");
+    btn(s, "left", "");
+    btn(s, "center", "选择");
+    return s;
+  };
+
+  function attackReady(name, counter, repeat){
+    const s = svgRoot();
+    T(s, 60, 8.5, "x" + repeat, {size:7, anchor:"middle"});
+    T(s, 64, 29, counter, {size:13, anchor:"middle", ls:-0.6});
+    T(s, 64, 44, name, {size:7.5, anchor:"middle"});
+    btn(s, "up", "保存");
+    btn(s, "down", "重发");
+    btn(s, "left", "-1");
+    btn(s, "right", "+1");
+    btn(s, "center", "开始");
+    return s;
+  }
+
+  /* 05 攻击准备 PT2262 */
+  screens["attack-ready"] = function(){
+    return attackReady("PT2262 24bit 433MHz", "0000/6561", 4);
+  };
+
+  /* 06 攻击准备 Chamberlain 8bit（三位数分支） */
+  screens["attack-ready-8bit"] = function(){
+    return attackReady("Chamberlain 8bit 315MHz", "000/255", 3);
+  };
+
+  /* 07 运行攻击 */
+  screens["attack-run"] = function(){
+    const s = svgRoot();
+    T(s, 64, 9, "PT2262 24bit 433MHz", {size:7, anchor:"middle"});
+    T(s, 64, 29, "1327/6561", {size:13, anchor:"middle", ls:-0.6});
+    progressBar(s, 8, 37, 110, 1327 / 6561);
+    IMG(s, 114, 50, 14, 14, SUBICON);
+    T(s, 4, 56, "x4", {size:7});
+    T(s, 4, 63, "repeats", {size:6.5});
+    btn(s, "center", "停止");
+    return s;
+  };
+
+  /* 08 额外设置（一级） */
+  screens["extra-1"] = function(){
+    const s = svgRoot();
+    // row 0 selected
+    R(s, 0, 1, 123, 14, {rx:2});
+    T(s, 6, 12, "时间延迟", {size:8, fill:"#fff"});
+    T(s, 80, 12, "<", {size:7, fill:"#fff"});
+    T(s, 98, 12, "12", {size:7, anchor:"middle", fill:"#fff"});
+    T(s, 115, 12, ">", {size:7, fill:"#fff"});
+    // row 1
+    T(s, 6, 28, "显示更多", {size:8});
+    T(s, 115, 28, ">", {size:7});
+    scrollbar(s, 0, 64, 0, 2);
+    return s;
+  };
+
+  /* 09 额外设置（展开，PT2262码 选中） */
+  screens["extra-2"] = function(){
+    const s = svgRoot();
+    const rows = [
+      {label:"时间延迟", value:"12",   x:80, both:true},
+      {label:"重复次数", value:"4",    x:80, both:true},
+      {label:"Te",      value:"350",  x:80, both:true},
+      {label:"PT2262码", value:"1100", x:73, both:true, sel:true}
+    ];
+    rows.forEach(function(r, i){
+      const base = 12 + i * 16;
+      const color = r.sel ? "#fff" : "#000";
+      if(r.sel) R(s, 0, 49, 123, 14, {rx:2});
+      T(s, 6, base, r.label, {size:8, fill:color});
+      T(s, r.x, base, "<", {size:7, fill:color});
+      T(s, (115 + r.x) / 2 + 1, base, r.value, {size:7, anchor:"middle", fill:color});
+      T(s, 115, base, ">", {size:7, fill:color});
+    });
+    scrollbar(s, 0, 64, 3, 4);
+    return s;
+  };
+
+  /* 10 保存命名（TextInput） */
+  screens["save-name"] = function(){
+    const s = svgRoot();
+    T(s, 2, 8, "文件名", {size:7.5});
+    R(s, 1, 12, 126, 15, {rx:3, stroke:"#000", sw:1});
+    T(s, 4, 22, "Princeton_2026-12-15_14,...", {size:7});
+    // keyboard rows
+    const row1 = ["q","w","e","r","t","y","u","i","o","p","0","1","2","3"];
+    const xs1  = [1,10,19,28,37,46,55,64,73,82,92,102,111,120];
+    row1.forEach(function(k, i){ T(s, xs1[i], 37, k, {size:7}); });
+    const row2 = ["a","s","d","f","g","h","j","k","l"];
+    const xs2  = [1,10,19,28,37,46,55,64,73];
+    row2.forEach(function(k, i){ T(s, xs2[i], 49, k, {size:7}); });
+    // backspace icon (I_KeyBackspace_17x11 at 83,40)
+    P(s, "M83 40 L95 40 L100 45.5 L95 51 L83 51 Z", "#000");
+    L(s, 88.5, 43, 94.5, 48, "#fff");
+    L(s, 94.5, 43, 88.5, 48, "#fff");
+    T(s, 102, 49, "4", {size:7}); T(s, 111, 49, "5", {size:7}); T(s, 120, 49, "6", {size:7});
+    // row 3
+    T(s, 13, 61, "z", {size:7}); T(s, 21, 61, "x", {size:7}); T(s, 29, 61, "c", {size:7});
+    T(s, 37, 61, "v", {size:7}); T(s, 45, 61, "b", {size:7}); T(s, 53, 61, "n", {size:7});
+    T(s, 61, 61, "m", {size:7}); T(s, 69, 61, "_", {size:7});
+    T(s, 102, 61, "7", {size:7}); T(s, 111, 61, "8", {size:7}); T(s, 120, 61, "9", {size:7});
+    // keyboard switch key (bottom-left icon, 10x11 at 1,52)
+    R(s, 1, 52, 10, 11, {rx:2, stroke:"#000", sw:1});
+    R(s, 3, 55, 6, 1, {});
+    R(s, 3, 57.5, 6, 1, {});
+    R(s, 3, 60, 6, 1, {});
+    // selected save key (22x11 at 78,52)
+    R(s, 78, 52, 22, 11, {rx:2});
+    T(s, 82, 61, "保存", {size:7.5, fill:"#fff"});
+    return s;
+  };
+
+  /* 11 保存成功 */
+  screens["save-ok"] = function(){
+    const s = svgRoot();
+    IMG(s, 32, 5, 96, 59, DOLPHIN);
+    T(s, 12, 22, "已保存！", {size:8.5, weight:"600"});
+    return s;
+  };
+
+  /* 12 文件浏览器 */
+  screens["browser"] = function(){
+    const s = svgRoot();
+    const items = [". .", "princeton.sub", "came_433.sub", "holtek_ht12x.sub", "raw_315.sub"];
+    const sel = 1;
+    items.forEach(function(name, i){
+      const y = 3 + i * 12;
+      if(i === sel){
+        R(s, 0, y, 127, 12, {});
+        // corner white dots
+        [[0,y],[1,y],[0,y+1],[0,y+11],[126,y],[126,y+11]].forEach(function(pt){
+          R(s, pt[0], pt[1], 1, 1, {fill:"#f5f6f2"});
+        });
+      }
+      if(i === 0){
+        P(s, "M11 6 L6 9 L11 12 Z", i === sel ? "#f5f6f2" : "#000");
+      }else{
+        const img = IMG(s, 2, y + 1, 10, 10, SUBICON);
+        if(i === sel) img.setAttribute("style", "filter:invert(1)");
+      }
+      T(s, 15, y + 9, name, {size:7, fill: i === sel ? "#f5f6f2" : "#000"});
+    });
+    return s;
+  };
+
+  /* 13 解析失败弹窗 */
+  screens["load-error"] = function(){
+    const s = svgRoot();
+    // SD question icon (I_SDQuestion_35x43)
+    R(s, 8, 8, 30, 40, {rx:4, stroke:"#000", sw:1.4});
+    R(s, 13, 13, 8, 6, {stroke:"#000", sw:1});
+    T(s, 23, 33, "?", {size:15, anchor:"middle", weight:"600"});
+    T(s, 88, 28, "无法解析", {size:8, anchor:"middle"});
+    T(s, 88, 38, "缺少协议头", {size:8, anchor:"middle"});
+    btn(s, "left", "返回");
+    return s;
+  };
+
+  /* ---------------- mount ---------------- */
+  document.querySelectorAll(".scr").forEach(function(host){
+    const key = host.getAttribute("data-screen");
+    const build = screens[key];
+    if(build) host.appendChild(build());
+  });
+})();
+</script>
+</body>
+</html>
